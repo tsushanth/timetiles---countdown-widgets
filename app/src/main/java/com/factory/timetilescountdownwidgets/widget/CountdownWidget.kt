@@ -46,8 +46,7 @@ class CountdownWidget : GlanceAppWidget() {
         provideContent {
             val prefs = currentState<Preferences>()
             val selectedId = prefs[WIDGET_EVENT_ID_KEY]
-            val event = allEvents.firstOrNull { it.id == selectedId }
-                ?: allEvents.minByOrNull { effectiveTargetMillis(it, System.currentTimeMillis()) }
+            val event = pickWidgetEvent(allEvents, selectedId, System.currentTimeMillis())
 
             GlanceTheme {
                 WidgetContent(event)
@@ -93,7 +92,7 @@ private fun WidgetContent(event: CountdownEvent?) {
                 )
             )
             Text(
-                text = if (remaining.isPast) "Today!" else "${remaining.days}d ${remaining.hours}h ${remaining.minutes}m",
+                text = widgetCountdownLabel(remaining),
                 style = TextStyle(
                     color = GlanceTheme.colors.primary,
                     fontSize = 22.sp,

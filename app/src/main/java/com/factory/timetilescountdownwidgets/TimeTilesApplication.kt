@@ -10,10 +10,14 @@ import com.factory.timetilescountdownwidgets.data.CountdownDatabase
 import com.factory.timetilescountdownwidgets.data.CountdownRepository
 import com.factory.timetilescountdownwidgets.notification.NotificationHelper
 import com.factory.timetilescountdownwidgets.notification.ReminderWorker
+import androidx.glance.appwidget.updateAll
+import com.factory.timetilescountdownwidgets.widget.CountdownWidget
 import com.factory.timetilescountdownwidgets.widget.WidgetUpdateWorker
+import com.factory.timetilescountdownwidgets.widget.widgetRefreshTriggers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 
 class TimeTilesApplication : Application() {
@@ -33,6 +37,18 @@ class TimeTilesApplication : Application() {
         NotificationHelper.createChannel(this)
         schedulePeriodicWork()
         billingManager.startConnection()
+        refreshWidgetsOnDataChange()
+    }
+
+    // Two refresh paths: this one pushes data changes (add/edit/delete) to widgets right away,
+    // while the periodic WidgetUpdateWorker keeps the countdown text ticking over time.
+    // The widget never writes to the database, so this cannot cause an update loop.
+    private fun refreshWidgetsOnDataChange() {
+        applicationScope.launch {
+            repository.observeAll().widgetRefreshTriggers().collect {
+                runCatching { CountdownWidget().updateAll(this@TimeTilesApplication) }
+            }
+        }
     }
 
     private fun schedulePeriodicWork() {

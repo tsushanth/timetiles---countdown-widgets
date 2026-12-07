@@ -19,7 +19,11 @@ import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.GlanceTheme
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.width
+import androidx.glance.unit.ColorProvider
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
 import androidx.glance.state.PreferencesGlanceStateDefinition
@@ -30,6 +34,7 @@ import com.factory.timetilescountdownwidgets.MainActivity
 import com.factory.timetilescountdownwidgets.data.CountdownEvent
 import com.factory.timetilescountdownwidgets.util.countdownRepository
 import com.factory.timetilescountdownwidgets.util.effectiveTargetMillis
+import com.factory.timetilescountdownwidgets.util.parseAccentColor
 import com.factory.timetilescountdownwidgets.util.remainingTime
 
 val WIDGET_EVENT_ID_KEY = longPreferencesKey("selected_event_id")
@@ -82,7 +87,12 @@ private fun WidgetContent(event: CountdownEvent?) {
         } else {
             val target = effectiveTargetMillis(event, now)
             val remaining = remainingTime(target, now)
+            val accent = parseAccentColor(event.colorHex)?.let { ColorProvider(it) }
+                ?: GlanceTheme.colors.primary
 
+            // Accent bar in the event colour; text stays on theme colours for contrast.
+            Spacer(modifier = GlanceModifier.width(32.dp).height(4.dp).background(accent))
+            Spacer(modifier = GlanceModifier.height(8.dp))
             Text(
                 text = "${event.emoji} ${event.title}",
                 style = TextStyle(

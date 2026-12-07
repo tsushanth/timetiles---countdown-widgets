@@ -34,7 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
@@ -43,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.factory.timetilescountdownwidgets.util.effectiveTargetMillis
+import com.factory.timetilescountdownwidgets.util.parseAccentColor
 import com.factory.timetilescountdownwidgets.util.remainingTime
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -109,8 +109,7 @@ fun DetailScreen(
                 Button(onClick = onBack) { Text("Go back") }
             }
         } else {
-            val accentColor = runCatching { Color(android.graphics.Color.parseColor(event.colorHex)) }
-                .getOrDefault(MaterialTheme.colorScheme.primary)
+            val accentColor = parseAccentColor(event.colorHex) ?: MaterialTheme.colorScheme.primary
 
             val effectiveTarget = effectiveTargetMillis(event, state.now)
             val remaining = remainingTime(effectiveTarget, state.now)

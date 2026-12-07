@@ -8,6 +8,8 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.action.ActionParameters
+import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -28,11 +30,15 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.factory.timetilescountdownwidgets.MainActivity
 import com.factory.timetilescountdownwidgets.data.CountdownEvent
+import com.factory.timetilescountdownwidgets.navigation.EXTRA_EVENT_ID
 import com.factory.timetilescountdownwidgets.util.countdownRepository
 import com.factory.timetilescountdownwidgets.util.effectiveTargetMillis
 import com.factory.timetilescountdownwidgets.util.remainingTime
 
 val WIDGET_EVENT_ID_KEY = longPreferencesKey("selected_event_id")
+
+// Glance copies action parameters into the launch intent's extras under the key name.
+private val EventIdParamKey = ActionParameters.Key<Long>(EXTRA_EVENT_ID)
 
 class CountdownWidget : GlanceAppWidget() {
 
@@ -71,7 +77,13 @@ private fun WidgetContent(event: CountdownEvent?) {
             .background(GlanceTheme.colors.background)
             .padding(16.dp)
             .semantics { contentDescription = openAppDescription }
-            .clickable(actionStartActivity<MainActivity>()),
+            .clickable(
+                if (event == null) {
+                    actionStartActivity<MainActivity>()
+                } else {
+                    actionStartActivity<MainActivity>(actionParametersOf(EventIdParamKey to event.id))
+                }
+            ),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalAlignment = Alignment.CenterVertically
     ) {

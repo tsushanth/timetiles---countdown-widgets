@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat
 import com.factory.timetilescountdownwidgets.MainActivity
 import com.factory.timetilescountdownwidgets.R
 import com.factory.timetilescountdownwidgets.data.CountdownEvent
+import com.factory.timetilescountdownwidgets.navigation.EXTRA_EVENT_ID
 
 object NotificationHelper {
     private const val CHANNEL_ID = "countdown_alerts"
@@ -34,6 +35,7 @@ object NotificationHelper {
     fun showArrivedNotification(context: Context, event: CountdownEvent) {
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            putExtra(EXTRA_EVENT_ID, event.id)
         }
         val pendingIntent = PendingIntent.getActivity(
             context,

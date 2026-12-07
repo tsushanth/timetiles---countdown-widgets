@@ -1,6 +1,7 @@
 package com.factory.timetilescountdownwidgets.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -41,7 +42,10 @@ private object Routes {
 }
 
 @Composable
-fun TimeTilesNavHost() {
+fun TimeTilesNavHost(
+    initialEventId: Long? = null,
+    onInitialEventHandled: () -> Unit = {}
+) {
     val context = LocalContext.current
     val repository = context.countdownRepository()
     val billingManager = context.billingManager()
@@ -155,5 +159,17 @@ fun TimeTilesNavHost() {
                 onBack = { navController.popBackStack() }
             )
         }
+    }
+
+    // Widget/notification taps open the event's detail on top of Home, so back returns
+    // to the list. Deep links are dropped until onboarding is done.
+    LaunchedEffect(initialEventId) {
+        val eventId = initialEventId ?: return@LaunchedEffect
+        if (startDestination) {
+            navController.navigate(Routes.detail(eventId)) {
+                popUpTo(Routes.HOME)
+            }
+        }
+        onInitialEventHandled()
     }
 }

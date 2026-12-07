@@ -1,15 +1,20 @@
 package com.factory.timetilescountdownwidgets
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.factory.timetilescountdownwidgets.navigation.TimeTilesNavHost
+import com.factory.timetilescountdownwidgets.navigation.deepLinkEventId
 import com.factory.timetilescountdownwidgets.ui.theme.TimeTilesTheme
 import com.factory.timetilescountdownwidgets.util.billingManager
 
@@ -18,16 +23,29 @@ class MainActivity : ComponentActivity() {
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
+    private var pendingEventId by mutableStateOf<Long?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         requestNotificationPermissionIfNeeded()
+        // Skip on recreation (e.g. rotation) so the deep link is not replayed.
+        if (savedInstanceState == null) pendingEventId = deepLinkEventId(intent)
 
         setContent {
             TimeTilesTheme {
-                TimeTilesNavHost()
+                TimeTilesNavHost(
+                    initialEventId = pendingEventId,
+                    onInitialEventHandled = { pendingEventId = null }
+                )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        deepLinkEventId(intent)?.let { pendingEventId = it }
     }
 
     override fun onResume() {

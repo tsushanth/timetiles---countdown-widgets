@@ -21,13 +21,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.factory.timetilescountdownwidgets.data.CountdownEvent
+import com.factory.timetilescountdownwidgets.util.parseAccentColor
 import com.factory.timetilescountdownwidgets.util.remainingTime
 
 @Composable
@@ -40,8 +40,7 @@ fun CountdownCard(
     modifier: Modifier = Modifier
 ) {
     val remaining = remainingTime(effectiveTargetMillis, now)
-    val accentColor = runCatching { Color(android.graphics.Color.parseColor(event.colorHex)) }
-        .getOrDefault(MaterialTheme.colorScheme.primary)
+    val accentColor = parseAccentColor(event.colorHex) ?: MaterialTheme.colorScheme.primary
     val haptics = LocalHapticFeedback.current
 
     Card(

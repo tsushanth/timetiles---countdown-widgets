@@ -2,6 +2,8 @@ package com.factory.timetilescountdownwidgets.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
@@ -41,9 +43,12 @@ class CountdownWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val repository = context.countdownRepository()
-        val allEvents = repository.getAllOnce()
+        val initialEvents = repository.getAllOnce()
+        val eventsFlow = repository.observeAll()
 
         provideContent {
+            // Observe so a still-running session (where updateAll only recomposes) shows edits.
+            val allEvents by eventsFlow.collectAsState(initial = initialEvents)
             val prefs = currentState<Preferences>()
             val selectedId = prefs[WIDGET_EVENT_ID_KEY]
             val event = allEvents.firstOrNull { it.id == selectedId }

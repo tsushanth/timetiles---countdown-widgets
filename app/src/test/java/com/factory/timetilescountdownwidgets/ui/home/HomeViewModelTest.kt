@@ -57,16 +57,44 @@ class HomeViewModelTest {
             viewModel.uiState.test {
                 assertEquals(emptyList(), awaitItem())
 
+                val base = System.currentTimeMillis() + DAY
                 eventsFlow.value = listOf(
-                    event(1, "Later", targetDateTime = 3000),
-                    event(2, "Sooner", targetDateTime = 1000),
-                    event(3, "Middle", targetDateTime = 2000)
+                    event(1, "Later", targetDateTime = base + 3 * DAY),
+                    event(2, "Sooner", targetDateTime = base + DAY),
+                    event(3, "Middle", targetDateTime = base + 2 * DAY)
                 )
 
                 val updated = awaitItem()
                 assertEquals(listOf("Sooner", "Middle", "Later"), updated.map { it.event.title })
             }
         }
+
+    @Test
+    fun `uiState lists upcoming events first and past events after, most recent first`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val viewModel = HomeViewModel(repository)
+            viewModel.uiState.test {
+                assertEquals(emptyList(), awaitItem())
+
+                val now = System.currentTimeMillis()
+                eventsFlow.value = listOf(
+                    event(1, "Old past", targetDateTime = now - 40 * DAY),
+                    event(2, "Upcoming later", targetDateTime = now + 10 * DAY),
+                    event(3, "Recent past", targetDateTime = now - 2 * DAY),
+                    event(4, "Upcoming soon", targetDateTime = now + 1 * DAY)
+                )
+
+                val updated = awaitItem()
+                assertEquals(
+                    listOf("Upcoming soon", "Upcoming later", "Recent past", "Old past"),
+                    updated.map { it.event.title }
+                )
+            }
+        }
+
+    private companion object {
+        const val DAY = 24L * 60 * 60 * 1000
+    }
 
     @Test
     fun `uiState updates again when repository emits a new list`() = runTest(mainDispatcherRule.testDispatcher) {

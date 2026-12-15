@@ -71,6 +71,7 @@ import com.factory.timetilescountdownwidgets.premium.FreeTierLimits
 import com.factory.timetilescountdownwidgets.ui.components.ProBadge
 import com.factory.timetilescountdownwidgets.ui.theme.EmojiOptions
 import com.factory.timetilescountdownwidgets.ui.theme.TileColors
+import com.factory.timetilescountdownwidgets.util.localDateToUtcMidnightMillis
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -375,7 +376,9 @@ fun AddEditScreen(
     }
 
     if (showDatePicker) {
-        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = state.targetDateTime)
+        val datePickerState = rememberDatePickerState(
+            initialSelectedDateMillis = localDateToUtcMidnightMillis(state.targetDateTime)
+        )
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
             confirmButton = {

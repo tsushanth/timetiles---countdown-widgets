@@ -2,6 +2,7 @@ package com.factory.timetilescountdownwidgets.util
 
 import com.factory.timetilescountdownwidgets.data.CountdownEvent
 import java.util.Calendar
+import java.util.TimeZone
 
 data class RemainingTime(
     val totalSeconds: Long,
@@ -33,6 +34,21 @@ fun effectiveTargetMillis(event: CountdownEvent, now: Long): Long {
         next.set(Calendar.YEAR, current.get(Calendar.YEAR) + 1)
     }
     return next.timeInMillis
+}
+
+/**
+ * Material3 DatePicker treats selected dates as UTC midnight. Returns UTC midnight of the
+ * calendar date that [localMillis] falls on in [timeZone].
+ */
+fun localDateToUtcMidnightMillis(
+    localMillis: Long,
+    timeZone: TimeZone = TimeZone.getDefault()
+): Long {
+    val local = Calendar.getInstance(timeZone).apply { timeInMillis = localMillis }
+    return Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+        clear()
+        set(local.get(Calendar.YEAR), local.get(Calendar.MONTH), local.get(Calendar.DAY_OF_MONTH))
+    }.timeInMillis
 }
 
 /**

@@ -61,4 +61,26 @@ class WidgetLogicTest {
         val target = now + 2 * day + 3 * hour + 4 * 60_000L
         assertEquals("2d 3h 4m", widgetCountdownLabel(remainingTime(target, now)))
     }
+
+    @Test
+    fun `compact label shows only days for future events`() {
+        val target = now + 12 * day + 3 * hour
+        assertEquals("12d", widgetCompactLabel(remainingTime(target, now)))
+    }
+
+    @Test
+    fun `compact label shows hours when less than a day remains`() {
+        assertEquals("5h", widgetCompactLabel(remainingTime(now + 5 * hour + 60_000L, now)))
+        assertEquals("20m", widgetCompactLabel(remainingTime(now + 20 * 60_000L, now)))
+    }
+
+    @Test
+    fun `compact label shows Today within 24h after the event`() {
+        assertEquals("Today!", widgetCompactLabel(remainingTime(now - 2 * hour, now)))
+    }
+
+    @Test
+    fun `compact label shows days ago for older past events`() {
+        assertEquals("3d ago", widgetCompactLabel(remainingTime(now - 3 * day, now)))
+    }
 }

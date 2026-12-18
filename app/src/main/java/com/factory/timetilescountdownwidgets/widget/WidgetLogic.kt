@@ -21,3 +21,12 @@ fun widgetCountdownLabel(remaining: RemainingTime): String = when {
     remaining.days < 1 -> "Today!"
     else -> "Happened ${remaining.days}d ago"
 }
+
+/** Short label for the compact (1x1) widget: "12d", "5h"/"20m" under a day, "Today!", or "3d ago". */
+fun widgetCompactLabel(remaining: RemainingTime): String = when {
+    !remaining.isPast && remaining.days > 0 -> "${remaining.days}d"
+    !remaining.isPast && remaining.hours > 0 -> "${remaining.hours}h"
+    !remaining.isPast -> "${remaining.minutes}m"
+    remaining.days < 1 -> "Today!"
+    else -> "${remaining.days}d ago"
+}

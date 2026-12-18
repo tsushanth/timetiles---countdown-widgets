@@ -38,6 +38,34 @@ class CountdownTimeTest {
     }
 
     @Test
+    fun `leap day yearly event targets February 28 in a non-leap year`() {
+        val leapBirthday = event(at(2000, Calendar.FEBRUARY, 29), yearly = true)
+        val now = at(2027, Calendar.JANUARY, 15)
+        assertEquals(at(2027, Calendar.FEBRUARY, 28), effectiveTargetMillis(leapBirthday, now))
+    }
+
+    @Test
+    fun `leap day yearly event targets February 29 of the next leap year`() {
+        val leapBirthday = event(at(2000, Calendar.FEBRUARY, 29), yearly = true)
+        val now = at(2027, Calendar.MARCH, 1)
+        assertEquals(at(2028, Calendar.FEBRUARY, 29), effectiveTargetMillis(leapBirthday, now))
+    }
+
+    @Test
+    fun `leap day yearly event targets February 29 in a leap year`() {
+        val leapBirthday = event(at(2000, Calendar.FEBRUARY, 29), yearly = true)
+        val now = at(2028, Calendar.JANUARY, 15)
+        assertEquals(at(2028, Calendar.FEBRUARY, 29), effectiveTargetMillis(leapBirthday, now))
+    }
+
+    @Test
+    fun `most recent occurrence of leap day event in a non-leap year is February 28`() {
+        val leapBirthday = event(at(2000, Calendar.FEBRUARY, 29), yearly = true)
+        val now = at(2027, Calendar.FEBRUARY, 28, 13)
+        assertEquals(at(2027, Calendar.FEBRUARY, 28), mostRecentOccurrenceMillis(leapBirthday, now))
+    }
+
+    @Test
     fun `most recent occurrence of one-off event is its target`() {
         val target = at(2027, Calendar.JANUARY, 1)
         assertEquals(target, mostRecentOccurrenceMillis(event(target, yearly = false), at(2026, Calendar.MARCH, 1)))

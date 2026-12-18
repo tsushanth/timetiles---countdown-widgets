@@ -4,12 +4,14 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.LocalSize
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
@@ -47,9 +49,13 @@ val WIDGET_EVENT_ID_KEY = longPreferencesKey("selected_event_id")
 // Glance copies action parameters into the launch intent's extras under the key name.
 private val EventIdParamKey = ActionParameters.Key<Long>(EXTRA_EVENT_ID)
 
+// Compact fits a 1x1 / 2x1 tile; Regular matches the original 3x2 layout's minimum size.
+private val CompactSize = DpSize(57.dp, 57.dp)
+private val RegularSize = DpSize(180.dp, 100.dp)
+
 class CountdownWidget : GlanceAppWidget() {
 
-    override val sizeMode = SizeMode.Single
+    override val sizeMode = SizeMode.Responsive(setOf(CompactSize, RegularSize))
     override val stateDefinition = PreferencesGlanceStateDefinition
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -74,6 +80,8 @@ class CountdownWidget : GlanceAppWidget() {
 @Composable
 private fun WidgetContent(event: CountdownEvent?) {
     val now = System.currentTimeMillis()
+    val size = LocalSize.current
+    val compact = size.width < RegularSize.width || size.height < RegularSize.height
     val openAppDescription = if (event == null) {
         "Open TimeTiles to add a countdown"
     } else {
@@ -84,7 +92,7 @@ private fun WidgetContent(event: CountdownEvent?) {
         modifier = GlanceModifier
             .fillMaxSize()
             .background(GlanceTheme.colors.background)
-            .padding(16.dp)
+            .padding(if (compact) 4.dp else 16.dp)
             .semantics { contentDescription = openAppDescription }
             .clickable(
                 if (event == null) {
@@ -98,8 +106,23 @@ private fun WidgetContent(event: CountdownEvent?) {
     ) {
         if (event == null) {
             Text(
-                text = "Add a countdown in TimeTiles",
-                style = TextStyle(color = GlanceTheme.colors.onBackground, fontSize = 14.sp)
+                text = if (compact) "+" else "Add a countdown in TimeTiles",
+                style = TextStyle(
+                    color = GlanceTheme.colors.onBackground,
+                    fontSize = if (compact) 22.sp else 14.sp
+                )
+            )
+        } else if (compact) {
+            val remaining = remainingTime(effectiveTargetMillis(event, now), now)
+            Text(text = event.emoji, style = TextStyle(fontSize = 18.sp), maxLines = 1)
+            Text(
+                text = widgetCompactLabel(remaining),
+                style = TextStyle(
+                    color = GlanceTheme.colors.primary,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
+                ),
+                maxLines = 1
             )
         } else {
             val target = effectiveTargetMillis(event, now)

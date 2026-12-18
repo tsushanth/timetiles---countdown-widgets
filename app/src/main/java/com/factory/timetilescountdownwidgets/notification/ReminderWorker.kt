@@ -3,8 +3,8 @@ package com.factory.timetilescountdownwidgets.notification
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.factory.timetilescountdownwidgets.util.arrivedOccurrenceToNotify
 import com.factory.timetilescountdownwidgets.util.countdownRepository
-import com.factory.timetilescountdownwidgets.util.effectiveTargetMillis
 
 class ReminderWorker(
     context: Context,
@@ -16,11 +16,9 @@ class ReminderWorker(
         val now = System.currentTimeMillis()
 
         repository.getAllOnce().forEach { event ->
-            val target = effectiveTargetMillis(event, now)
-            if (target <= now && event.lastNotifiedInstant != target) {
-                NotificationHelper.showArrivedNotification(applicationContext, event)
-                repository.update(event.copy(lastNotifiedInstant = target))
-            }
+            val occurrence = arrivedOccurrenceToNotify(event, now) ?: return@forEach
+            NotificationHelper.showArrivedNotification(applicationContext, event)
+            repository.update(event.copy(lastNotifiedInstant = occurrence))
         }
 
         return Result.success()

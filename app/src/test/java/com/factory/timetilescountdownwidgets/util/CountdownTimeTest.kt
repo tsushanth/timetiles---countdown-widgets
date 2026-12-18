@@ -1,0 +1,84 @@
+package com.factory.timetilescountdownwidgets.util
+
+import com.factory.timetilescountdownwidgets.data.CountdownEvent
+import org.junit.Test
+import java.util.Calendar
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class CountdownTimeTest {
+
+    private val hour = 3_600_000L
+    private val day = 24 * hour
+
+    private fun at(year: Int, month: Int, dayOfMonth: Int, hourOfDay: Int = 12): Long =
+        Calendar.getInstance().apply {
+            clear()
+            set(year, month, dayOfMonth, hourOfDay, 0, 0)
+        }.timeInMillis
+
+    private fun event(target: Long, yearly: Boolean, lastNotified: Long = 0L) = CountdownEvent(
+        id = 1, title = "E", emoji = "*", colorHex = "#000000",
+        targetDateTime = target, repeatsYearly = yearly,
+        lastNotifiedInstant = lastNotified, createdAt = 0L
+    )
+
+    @Test
+    fun `most recent occurrence of yearly event is this year once passed`() {
+        val birthday = event(at(1990, Calendar.JUNE, 10), yearly = true)
+        val now = at(2026, Calendar.JUNE, 10, 13)
+        assertEquals(at(2026, Calendar.JUNE, 10), mostRecentOccurrenceMillis(birthday, now))
+    }
+
+    @Test
+    fun `most recent occurrence of yearly event is last year before this year's date`() {
+        val birthday = event(at(1990, Calendar.JUNE, 10), yearly = true)
+        val now = at(2026, Calendar.MARCH, 1)
+        assertEquals(at(2025, Calendar.JUNE, 10), mostRecentOccurrenceMillis(birthday, now))
+    }
+
+    @Test
+    fun `most recent occurrence of one-off event is its target`() {
+        val target = at(2027, Calendar.JANUARY, 1)
+        assertEquals(target, mostRecentOccurrenceMillis(event(target, yearly = false), at(2026, Calendar.MARCH, 1)))
+    }
+
+    @Test
+    fun `yearly event passed one hour ago notifies once`() {
+        val occurrence = at(2026, Calendar.JUNE, 10)
+        val now = occurrence + hour
+        val birthday = event(at(1990, Calendar.JUNE, 10), yearly = true)
+
+        val notified = arrivedOccurrenceToNotify(birthday, now)
+        assertEquals(occurrence, notified)
+
+        val afterUpdate = birthday.copy(lastNotifiedInstant = notified!!)
+        assertNull(arrivedOccurrenceToNotify(afterUpdate, now + 15 * 60_000L))
+    }
+
+    @Test
+    fun `yearly event that occurred three days ago does not notify`() {
+        val now = at(2026, Calendar.JUNE, 10) + 3 * day
+        assertNull(arrivedOccurrenceToNotify(event(at(1990, Calendar.JUNE, 10), yearly = true), now))
+    }
+
+    @Test
+    fun `yearly event does not notify before its first date`() {
+        val firstDate = at(2027, Calendar.JUNE, 10)
+        val now = at(2026, Calendar.JUNE, 10) + hour
+        assertNull(arrivedOccurrenceToNotify(event(firstDate, yearly = true), now))
+    }
+
+    @Test
+    fun `one-off event notifies when past and not yet notified`() {
+        val target = at(2026, Calendar.JUNE, 10)
+        assertEquals(target, arrivedOccurrenceToNotify(event(target, yearly = false), target + 10 * day))
+    }
+
+    @Test
+    fun `one-off event does not notify when already notified or upcoming`() {
+        val target = at(2026, Calendar.JUNE, 10)
+        assertNull(arrivedOccurrenceToNotify(event(target, yearly = false, lastNotified = target), target + hour))
+        assertNull(arrivedOccurrenceToNotify(event(target, yearly = false), target - hour))
+    }
+}

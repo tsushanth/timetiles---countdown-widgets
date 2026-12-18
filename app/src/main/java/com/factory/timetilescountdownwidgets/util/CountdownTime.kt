@@ -17,24 +17,30 @@ fun effectiveTargetMillis(event: CountdownEvent, now: Long): Long {
     if (!event.repeatsYearly) return event.targetDateTime
 
     val target = Calendar.getInstance().apply { timeInMillis = event.targetDateTime }
-    val current = Calendar.getInstance().apply { timeInMillis = now }
+    val currentYear = Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.YEAR)
 
-    val next = Calendar.getInstance().apply {
-        clear()
-        set(
-            current.get(Calendar.YEAR),
-            target.get(Calendar.MONTH),
-            target.get(Calendar.DAY_OF_MONTH),
-            target.get(Calendar.HOUR_OF_DAY),
-            target.get(Calendar.MINUTE),
-            target.get(Calendar.SECOND)
-        )
-    }
-    if (next.timeInMillis < now) {
-        next.set(Calendar.YEAR, current.get(Calendar.YEAR) + 1)
-    }
-    return next.timeInMillis
+    val next = yearlyOccurrenceMillis(target, currentYear)
+    if (next < now) return yearlyOccurrenceMillis(target, currentYear + 1)
+    return next
 }
+
+/**
+ * The occurrence of [target]'s month, day and time in [year]. The day is clamped to the
+ * month's length, so a February 29 date falls on February 28 in non-leap years (rather
+ * than rolling over to March 1).
+ */
+private fun yearlyOccurrenceMillis(target: Calendar, year: Int): Long =
+    Calendar.getInstance().apply {
+        clear()
+        set(year, target.get(Calendar.MONTH), 1)
+        set(
+            Calendar.DAY_OF_MONTH,
+            minOf(target.get(Calendar.DAY_OF_MONTH), getActualMaximum(Calendar.DAY_OF_MONTH))
+        )
+        set(Calendar.HOUR_OF_DAY, target.get(Calendar.HOUR_OF_DAY))
+        set(Calendar.MINUTE, target.get(Calendar.MINUTE))
+        set(Calendar.SECOND, target.get(Calendar.SECOND))
+    }.timeInMillis
 
 /**
  * Material3 DatePicker treats selected dates as UTC midnight. Returns UTC midnight of the
@@ -62,17 +68,7 @@ fun mostRecentOccurrenceMillis(event: CountdownEvent, now: Long): Long {
     if (next <= now) return next
     val target = Calendar.getInstance().apply { timeInMillis = event.targetDateTime }
     val nextCal = Calendar.getInstance().apply { timeInMillis = next }
-    return Calendar.getInstance().apply {
-        clear()
-        set(
-            nextCal.get(Calendar.YEAR) - 1,
-            target.get(Calendar.MONTH),
-            target.get(Calendar.DAY_OF_MONTH),
-            target.get(Calendar.HOUR_OF_DAY),
-            target.get(Calendar.MINUTE),
-            target.get(Calendar.SECOND)
-        )
-    }.timeInMillis
+    return yearlyOccurrenceMillis(target, nextCal.get(Calendar.YEAR) - 1)
 }
 
 const val ARRIVED_NOTIFICATION_WINDOW_MILLIS = 24L * 60 * 60 * 1000

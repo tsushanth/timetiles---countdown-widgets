@@ -1,5 +1,6 @@
 package com.factory.timetilescountdownwidgets.ui.addedit
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -58,6 +59,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -72,6 +74,7 @@ import com.factory.timetilescountdownwidgets.ui.components.ProBadge
 import com.factory.timetilescountdownwidgets.ui.theme.EmojiOptions
 import com.factory.timetilescountdownwidgets.ui.theme.TileColors
 import com.factory.timetilescountdownwidgets.util.localDateToUtcMidnightMillis
+import com.factory.timetilescountdownwidgets.util.timePattern
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -160,7 +163,8 @@ fun AddEditScreen(
         Calendar.getInstance().apply { timeInMillis = state.targetDateTime }
     }
     val dateFormat = remember { SimpleDateFormat("EEE, MMM d, yyyy", Locale.getDefault()) }
-    val timeFormat = remember { SimpleDateFormat("h:mm a", Locale.getDefault()) }
+    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
+    val timeFormat = remember(is24Hour) { SimpleDateFormat(timePattern(is24Hour), Locale.getDefault()) }
 
     Scaffold(
         topBar = {
@@ -410,7 +414,7 @@ fun AddEditScreen(
         val timePickerState = rememberTimePickerState(
             initialHour = calendar.get(Calendar.HOUR_OF_DAY),
             initialMinute = calendar.get(Calendar.MINUTE),
-            is24Hour = false
+            is24Hour = is24Hour
         )
         AlertDialog(
             onDismissRequest = { showTimePicker = false },

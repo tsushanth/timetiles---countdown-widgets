@@ -29,9 +29,12 @@ class HomeViewModel(private val repository: CountdownRepository) : ViewModel() {
 
     val uiState: StateFlow<List<CountdownUiModel>> =
         combine(repository.observeAll(), ticker) { events, now ->
-            events.map { event ->
+            val (upcoming, past) = events.map { event ->
                 CountdownUiModel(event, effectiveTargetMillis(event, now))
-            }.sortedBy { it.effectiveTargetMillis }
+            }.partition { it.effectiveTargetMillis >= now }
+            // Upcoming first (soonest at top), then past events (most recent first).
+            upcoming.sortedBy { it.effectiveTargetMillis } +
+                past.sortedByDescending { it.effectiveTargetMillis }
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),

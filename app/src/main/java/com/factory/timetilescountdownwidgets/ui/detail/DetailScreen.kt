@@ -1,5 +1,6 @@
 package com.factory.timetilescountdownwidgets.ui.detail
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -44,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import com.factory.timetilescountdownwidgets.util.effectiveTargetMillis
 import com.factory.timetilescountdownwidgets.util.parseAccentColor
 import com.factory.timetilescountdownwidgets.util.remainingTime
+import com.factory.timetilescountdownwidgets.util.timePattern
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -113,7 +116,10 @@ fun DetailScreen(
 
             val effectiveTarget = effectiveTargetMillis(event, state.now)
             val remaining = remainingTime(effectiveTarget, state.now)
-            val dateFormat = remember { SimpleDateFormat("EEEE, MMMM d, yyyy 'at' h:mm a", Locale.getDefault()) }
+            val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
+            val dateFormat = remember(is24Hour) {
+                SimpleDateFormat("EEEE, MMMM d, yyyy 'at' ${timePattern(is24Hour)}", Locale.getDefault())
+            }
 
             Column(
                 modifier = Modifier

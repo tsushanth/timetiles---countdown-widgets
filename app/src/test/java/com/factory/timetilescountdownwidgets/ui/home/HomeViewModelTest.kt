@@ -1,6 +1,7 @@
 package com.factory.timetilescountdownwidgets.ui.home
 
 import app.cash.turbine.test
+import com.factory.timetilescountdownwidgets.data.CountdownDao
 import com.factory.timetilescountdownwidgets.data.CountdownEvent
 import com.factory.timetilescountdownwidgets.data.CountdownRepository
 import com.factory.timetilescountdownwidgets.testutil.MainDispatcherRule
@@ -8,12 +9,16 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
@@ -118,5 +123,40 @@ class HomeViewModelTest {
         viewModel.deleteEvent(target)
 
         coVerify(exactly = 1) { repository.delete(target) }
+    }
+
+    @Test
+    fun `deleteEvent followed by restoreEvent brings the event back with the same id`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val dao = InMemoryCountdownDao()
+            val realRepository = CountdownRepository(dao)
+            val target = event(7, "Birthday", targetDateTime = System.currentTimeMillis() + DAY, repeatsYearly = true)
+            realRepository.insert(target)
+            val viewModel = HomeViewModel(realRepository)
+
+            viewModel.deleteEvent(target)
+            advanceUntilIdle()
+            assertNull(realRepository.getById(7))
+
+            viewModel.restoreEvent(target)
+            advanceUntilIdle()
+            assertEquals(target, realRepository.getById(7))
+            assertEquals(listOf(target), realRepository.getAllOnce())
+        }
+
+    private class InMemoryCountdownDao : CountdownDao {
+        private val rows = MutableStateFlow<Map<Long, CountdownEvent>>(emptyMap())
+        override fun observeAll(): Flow<List<CountdownEvent>> = rows.map { it.values.toList() }
+        override fun observeById(id: Long): Flow<CountdownEvent?> = rows.map { it[id] }
+        override suspend fun getById(id: Long): CountdownEvent? = rows.value[id]
+        override suspend fun getAllOnce(): List<CountdownEvent> = rows.value.values.toList()
+        override suspend fun insert(event: CountdownEvent): Long {
+            check(event.id !in rows.value) { "duplicate id ${event.id}" }
+            rows.value = rows.value + (event.id to event)
+            return event.id
+        }
+        override suspend fun update(event: CountdownEvent) { rows.value = rows.value + (event.id to event) }
+        override suspend fun delete(event: CountdownEvent) { rows.value = rows.value - event.id }
+        override suspend fun deleteById(id: Long) { rows.value = rows.value - id }
     }
 }

@@ -67,6 +67,9 @@ fun ordinal(n: Int): String {
     return "$n$suffix"
 }
 
+/** Neutral occurrence label (e.g. "6th time") that suits both birthdays and anniversaries. */
+fun occurrenceLabel(n: Int): String = "${ordinal(n)} time"
+
 /**
  * Material3 DatePicker treats selected dates as UTC midnight. Returns UTC midnight of the
  * calendar date that [localMillis] falls on in [timeZone].

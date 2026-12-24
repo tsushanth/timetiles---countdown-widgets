@@ -45,7 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.factory.timetilescountdownwidgets.util.effectiveTargetMillis
 import com.factory.timetilescountdownwidgets.util.occurrenceNumber
-import com.factory.timetilescountdownwidgets.util.ordinal
+import com.factory.timetilescountdownwidgets.util.occurrenceLabel
 import com.factory.timetilescountdownwidgets.util.parseAccentColor
 import com.factory.timetilescountdownwidgets.util.remainingTime
 import com.factory.timetilescountdownwidgets.util.timePattern
@@ -152,7 +152,7 @@ fun DetailScreen(
                 if (occurrence != null && occurrence >= 1) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "${ordinal(occurrence)} anniversary",
+                        text = occurrenceLabel(occurrence),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )

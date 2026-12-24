@@ -144,4 +144,10 @@ class CountdownTimeTest {
         )
         expected.forEach { (n, label) -> assertEquals(label, ordinal(n)) }
     }
+
+    @Test
+    fun `occurrence label uses neutral wording for birthdays and anniversaries`() {
+        assertEquals("6th time", occurrenceLabel(6))
+        assertEquals("1st time", occurrenceLabel(1))
+    }
 }

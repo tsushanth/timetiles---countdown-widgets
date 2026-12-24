@@ -99,3 +99,28 @@ fun remainingTime(targetMillis: Long, now: Long): RemainingTime {
     val seconds = totalSeconds % 60
     return RemainingTime(totalSeconds, days, hours, minutes, seconds, isPast)
 }
+
+/**
+ * Splits [days] into whole 365-day years and leftover days, or returns null when [days] is
+ * under a year. Leap days are ignored, so this is for display only.
+ */
+fun yearsAndDays(days: Long): Pair<Long, Long>? =
+    if (days < 365) null else (days / 365) to (days % 365)
+
+/** Card text: "1y 35d 4h" / "Happened 2y 70d ago" for a year or more, d/h/m/s otherwise. */
+fun cardCountdownLabel(remaining: RemainingTime): String {
+    val yd = yearsAndDays(remaining.days)
+    return when {
+        remaining.isPast && yd != null -> "Happened ${yd.first}y ${yd.second}d ago"
+        remaining.isPast -> "Happened ${remaining.days}d ${remaining.hours}h ago"
+        yd != null -> "${yd.first}y ${yd.second}d ${remaining.hours}h"
+        else -> "${remaining.days}d ${remaining.hours}h ${remaining.minutes}m ${remaining.seconds}s"
+    }
+}
+
+/** Detail screen past text: years, days and hours for a year or more, d/h/m otherwise. */
+fun detailPastLabel(remaining: RemainingTime): String {
+    val yd = yearsAndDays(remaining.days)
+        ?: return "Happened ${remaining.days}d ${remaining.hours}h ${remaining.minutes}m ago"
+    return "Happened ${yd.first}y ${yd.second}d ${remaining.hours}h ago"
+}

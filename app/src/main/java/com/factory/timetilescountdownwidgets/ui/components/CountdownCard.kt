@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.factory.timetilescountdownwidgets.data.CountdownEvent
+import com.factory.timetilescountdownwidgets.util.cardCountdownLabel
 import com.factory.timetilescountdownwidgets.util.parseAccentColor
 import com.factory.timetilescountdownwidgets.util.remainingTime
 
@@ -76,11 +77,7 @@ fun CountdownCard(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = if (remaining.isPast) {
-                        "Happened ${remaining.days}d ${remaining.hours}h ago"
-                    } else {
-                        "${remaining.days}d ${remaining.hours}h ${remaining.minutes}m ${remaining.seconds}s"
-                    },
+                    text = cardCountdownLabel(remaining),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

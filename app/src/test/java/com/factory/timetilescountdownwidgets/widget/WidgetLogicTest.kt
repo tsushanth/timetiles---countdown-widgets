@@ -83,4 +83,25 @@ class WidgetLogicTest {
     fun `compact label shows days ago for older past events`() {
         assertEquals("3d ago", widgetCompactLabel(remainingTime(now - 3 * day, now)))
     }
+
+    @Test
+    fun `labels show years and days for events a year or more away`() {
+        val target = now + 400 * day + 3 * hour
+        assertEquals("1y 35d", widgetCountdownLabel(remainingTime(target, now)))
+        assertEquals("1y", widgetCompactLabel(remainingTime(target, now)))
+    }
+
+    @Test
+    fun `labels show years and days for events a year or more ago`() {
+        val target = now - 800 * day - 3 * hour
+        assertEquals("Happened 2y 70d ago", widgetCountdownLabel(remainingTime(target, now)))
+        assertEquals("2y ago", widgetCompactLabel(remainingTime(target, now)))
+    }
+
+    @Test
+    fun `labels keep days just under a year`() {
+        val target = now + 364 * day + 3 * hour
+        assertEquals("364d 3h 0m", widgetCountdownLabel(remainingTime(target, now)))
+        assertEquals("364d", widgetCompactLabel(remainingTime(target, now)))
+    }
 }

@@ -152,7 +152,7 @@ fun DetailScreen(
                 if (occurrence != null && occurrence >= 1) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "${ordinal(occurrence)} time",
+                        text = "${ordinal(occurrence)} anniversary",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )

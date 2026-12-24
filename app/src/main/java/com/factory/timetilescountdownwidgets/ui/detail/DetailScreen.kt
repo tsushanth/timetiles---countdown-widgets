@@ -1,5 +1,6 @@
 package com.factory.timetilescountdownwidgets.ui.detail
 
+import android.content.Intent
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +18,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EventBusy
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -46,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import com.factory.timetilescountdownwidgets.util.effectiveTargetMillis
 import com.factory.timetilescountdownwidgets.util.parseAccentColor
 import com.factory.timetilescountdownwidgets.util.remainingTime
+import com.factory.timetilescountdownwidgets.util.shareText
 import com.factory.timetilescountdownwidgets.util.timePattern
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -63,6 +66,11 @@ fun DetailScreen(
     var showDeleteDialog by remember { mutableStateOf(false) }
     val event = state.event
     val haptics = LocalHapticFeedback.current
+    val context = LocalContext.current
+    val is24Hour = DateFormat.is24HourFormat(context)
+    val dateFormat = remember(is24Hour) {
+        SimpleDateFormat("EEEE, MMMM d, yyyy 'at' ${timePattern(is24Hour)}", Locale.getDefault())
+    }
 
     Scaffold(
         topBar = {
@@ -75,6 +83,18 @@ fun DetailScreen(
                 },
                 actions = {
                     if (event != null) {
+                        IconButton(onClick = {
+                            val now = System.currentTimeMillis()
+                            val target = effectiveTargetMillis(event, now)
+                            val text = shareText(event, target, now, dateFormat.format(Date(target)))
+                            val send = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, text)
+                            }
+                            context.startActivity(Intent.createChooser(send, null))
+                        }) {
+                            Icon(Icons.Filled.Share, contentDescription = "Share ${event.title}")
+                        }
                         IconButton(onClick = { onEdit(event.id) }) {
                             Icon(Icons.Filled.Edit, contentDescription = "Edit ${event.title}")
                         }
@@ -116,10 +136,6 @@ fun DetailScreen(
 
             val effectiveTarget = effectiveTargetMillis(event, state.now)
             val remaining = remainingTime(effectiveTarget, state.now)
-            val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
-            val dateFormat = remember(is24Hour) {
-                SimpleDateFormat("EEEE, MMMM d, yyyy 'at' ${timePattern(is24Hour)}", Locale.getDefault())
-            }
 
             Column(
                 modifier = Modifier

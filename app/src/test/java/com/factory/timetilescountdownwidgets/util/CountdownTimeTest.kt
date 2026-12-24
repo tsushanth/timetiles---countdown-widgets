@@ -109,4 +109,39 @@ class CountdownTimeTest {
         assertNull(arrivedOccurrenceToNotify(event(target, yearly = false, lastNotified = target), target + hour))
         assertNull(arrivedOccurrenceToNotify(event(target, yearly = false), target - hour))
     }
+
+    @Test
+    fun `occurrence number counts years from the original date to the next occurrence`() {
+        val yearly = event(at(2020, Calendar.JUNE, 1), yearly = true)
+        assertEquals(6, occurrenceNumber(yearly, at(2026, Calendar.MARCH, 1)))
+        assertEquals(7, occurrenceNumber(yearly, at(2026, Calendar.JUNE, 2)))
+    }
+
+    @Test
+    fun `occurrence number is null for one-off events`() {
+        assertNull(occurrenceNumber(event(at(2020, Calendar.JUNE, 1), yearly = false), at(2026, Calendar.MARCH, 1)))
+    }
+
+    @Test
+    fun `occurrence number is 0 for a yearly event first dated later this year`() {
+        val yearly = event(at(2026, Calendar.JUNE, 1), yearly = true)
+        assertEquals(0, occurrenceNumber(yearly, at(2026, Calendar.MARCH, 1)))
+    }
+
+    @Test
+    fun `occurrence number for a leap day event in leap and non-leap years`() {
+        val leapBirthday = event(at(2000, Calendar.FEBRUARY, 29), yearly = true)
+        assertEquals(27, occurrenceNumber(leapBirthday, at(2027, Calendar.JANUARY, 15)))
+        assertEquals(28, occurrenceNumber(leapBirthday, at(2027, Calendar.MARCH, 1)))
+        assertEquals(28, occurrenceNumber(leapBirthday, at(2028, Calendar.JANUARY, 15)))
+    }
+
+    @Test
+    fun `ordinal uses the right suffixes`() {
+        val expected = mapOf(
+            1 to "1st", 2 to "2nd", 3 to "3rd", 4 to "4th", 11 to "11th", 12 to "12th",
+            13 to "13th", 21 to "21st", 22 to "22nd", 23 to "23rd", 101 to "101st", 111 to "111th"
+        )
+        expected.forEach { (n, label) -> assertEquals(label, ordinal(n)) }
+    }
 }

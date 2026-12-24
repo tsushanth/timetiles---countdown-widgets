@@ -43,6 +43,31 @@ private fun yearlyOccurrenceMillis(target: Calendar, year: Int): Long =
     }.timeInMillis
 
 /**
+ * Which occurrence the next yearly date of [event] is, counting the original date as 0
+ * (e.g. 6 for a 2020 date whose next occurrence is in 2026). Null for one-off events.
+ */
+fun occurrenceNumber(event: CountdownEvent, now: Long): Int? {
+    if (!event.repeatsYearly) return null
+    val originalYear = Calendar.getInstance().apply { timeInMillis = event.targetDateTime }
+        .get(Calendar.YEAR)
+    val nextYear = Calendar.getInstance().apply { timeInMillis = effectiveTargetMillis(event, now) }
+        .get(Calendar.YEAR)
+    return nextYear - originalYear
+}
+
+/** English ordinal for [n]: 1st, 2nd, 3rd, 4th, 11th, 12th, 13th, 21st, ... */
+fun ordinal(n: Int): String {
+    val suffix = when {
+        n % 100 in 11..13 -> "th"
+        n % 10 == 1 -> "st"
+        n % 10 == 2 -> "nd"
+        n % 10 == 3 -> "rd"
+        else -> "th"
+    }
+    return "$n$suffix"
+}
+
+/**
  * Material3 DatePicker treats selected dates as UTC midnight. Returns UTC midnight of the
  * calendar date that [localMillis] falls on in [timeZone].
  */

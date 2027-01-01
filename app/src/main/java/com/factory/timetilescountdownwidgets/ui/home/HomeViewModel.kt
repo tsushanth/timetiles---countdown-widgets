@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.factory.timetilescountdownwidgets.data.CountdownEvent
 import com.factory.timetilescountdownwidgets.data.CountdownRepository
 import com.factory.timetilescountdownwidgets.util.effectiveTargetMillis
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -41,8 +42,19 @@ class HomeViewModel(private val repository: CountdownRepository) : ViewModel() {
             initialValue = emptyList()
         )
 
+    private var lastDelete: Job? = null
+
     fun deleteEvent(event: CountdownEvent) {
-        viewModelScope.launch { repository.delete(event) }
+        lastDelete = viewModelScope.launch { repository.delete(event) }
+    }
+
+    /** Re-inserts a just-deleted event with its original id so widget selections keep pointing at it. */
+    fun restoreEvent(event: CountdownEvent) {
+        val pendingDelete = lastDelete
+        viewModelScope.launch {
+            pendingDelete?.join()
+            if (repository.getById(event.id) == null) repository.insert(event)
+        }
     }
 
     class Factory(private val repository: CountdownRepository) : ViewModelProvider.Factory {

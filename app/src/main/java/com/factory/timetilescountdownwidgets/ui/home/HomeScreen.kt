@@ -17,7 +17,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.automirrored.filled.EventNote
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -27,15 +26,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -44,9 +45,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.factory.timetilescountdownwidgets.data.CountdownEvent
 import com.factory.timetilescountdownwidgets.premium.FreeTierLimits
 import com.factory.timetilescountdownwidgets.ui.components.CountdownCard
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,11 +61,13 @@ fun HomeScreen(
     onSettingsClick: () -> Unit
 ) {
     val events by viewModel.uiState.collectAsState()
-    var pendingDelete by remember { mutableStateOf<CountdownEvent?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     val canAddMore = isPremium || events.size < FreeTierLimits.MAX_COUNTDOWNS
     val haptics = LocalHapticFeedback.current
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text("TimeTiles") },
@@ -149,30 +152,28 @@ fun HomeScreen(
                         effectiveTargetMillis = uiModel.effectiveTargetMillis,
                         now = now,
                         onClick = { onItemClick(uiModel.event.id) },
-                        onDelete = { pendingDelete = uiModel.event }
+                        onDelete = {
+                            val event = uiModel.event
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            viewModel.deleteEvent(event)
+                            snackbarHostState.currentSnackbarData?.dismiss()
+                            scope.launch {
+                                val result = snackbarHostState.showSnackbar(
+                                    message = "Deleted ${event.title}",
+                                    actionLabel = "Undo",
+                                    duration = SnackbarDuration.Short
+                                )
+                                if (result == SnackbarResult.ActionPerformed) {
+                                    viewModel.restoreEvent(event)
+                                }
+                            }
+                        }
                     )
                 }
             }
         }
     }
 
-    pendingDelete?.let { event ->
-        AlertDialog(
-            onDismissRequest = { pendingDelete = null },
-            title = { Text("Delete ${event.title}?") },
-            text = { Text("This countdown will be permanently removed.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    viewModel.deleteEvent(event)
-                    pendingDelete = null
-                }) { Text("Delete") }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) { Text("Cancel") }
-            }
-        )
-    }
 }
 
 @Composable

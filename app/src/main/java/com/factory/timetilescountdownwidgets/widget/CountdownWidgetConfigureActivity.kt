@@ -15,8 +15,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -25,15 +28,18 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import com.factory.timetilescountdownwidgets.ui.theme.TimeTilesTheme
@@ -63,6 +69,12 @@ class CountdownWidgetConfigureActivity : ComponentActivity() {
             TimeTilesTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     val events by repository.observeAll().collectAsState(initial = emptyList())
+                    // Stays null for a newly added widget, which has no stored countdown yet.
+                    val currentEventId by produceState<Long?>(initialValue = null) {
+                        val context = this@CountdownWidgetConfigureActivity
+                        val glanceId = GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId)
+                        value = getAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId)[WIDGET_EVENT_ID_KEY]
+                    }
                     val scope = rememberCoroutineScope()
                     val haptics = LocalHapticFeedback.current
 
@@ -97,12 +109,20 @@ class CountdownWidgetConfigureActivity : ComponentActivity() {
                                     .padding(padding)
                             ) {
                                 items(events) { event ->
+                                    val isCurrent = event.id == currentEventId
                                     ListItem(
                                         headlineContent = { Text("${event.emoji} ${event.title}") },
+                                        trailingContent = if (isCurrent) {
+                                            { Icon(Icons.Filled.Check, contentDescription = null) }
+                                        } else {
+                                            null
+                                        },
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .semantics {
                                                 contentDescription = "Use ${event.title} for this widget"
+                                                // Left unset on other rows so TalkBack doesn't read "not selected" on each.
+                                                if (isCurrent) selected = true
                                             }
                                             .clickable {
                                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)

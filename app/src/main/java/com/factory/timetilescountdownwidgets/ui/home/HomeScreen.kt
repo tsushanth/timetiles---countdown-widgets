@@ -123,7 +123,6 @@ fun HomeScreen(
                 }
             }
         } else {
-            val now = System.currentTimeMillis()
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
@@ -147,7 +146,7 @@ fun HomeScreen(
                     CountdownCard(
                         event = uiModel.event,
                         effectiveTargetMillis = uiModel.effectiveTargetMillis,
-                        now = now,
+                        now = uiModel.now,
                         onClick = { onItemClick(uiModel.event.id) },
                         onDelete = { pendingDelete = uiModel.event }
                     )

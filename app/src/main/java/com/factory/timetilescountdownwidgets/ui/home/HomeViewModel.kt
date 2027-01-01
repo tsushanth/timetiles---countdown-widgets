@@ -15,14 +15,18 @@ import kotlinx.coroutines.launch
 
 data class CountdownUiModel(
     val event: CountdownEvent,
-    val effectiveTargetMillis: Long
+    val effectiveTargetMillis: Long,
+    val now: Long
 )
 
-class HomeViewModel(private val repository: CountdownRepository) : ViewModel() {
+class HomeViewModel(
+    private val repository: CountdownRepository,
+    private val clock: () -> Long = System::currentTimeMillis
+) : ViewModel() {
 
     private val ticker = flow {
         while (true) {
-            emit(System.currentTimeMillis())
+            emit(clock())
             kotlinx.coroutines.delay(1000)
         }
     }
@@ -30,7 +34,7 @@ class HomeViewModel(private val repository: CountdownRepository) : ViewModel() {
     val uiState: StateFlow<List<CountdownUiModel>> =
         combine(repository.observeAll(), ticker) { events, now ->
             val (upcoming, past) = events.map { event ->
-                CountdownUiModel(event, effectiveTargetMillis(event, now))
+                CountdownUiModel(event, effectiveTargetMillis(event, now), now)
             }.partition { it.effectiveTargetMillis >= now }
             // Upcoming first (soonest at top), then past events (most recent first).
             upcoming.sortedBy { it.effectiveTargetMillis } +

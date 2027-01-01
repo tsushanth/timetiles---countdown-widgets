@@ -111,6 +111,28 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `uiState emits a new value each tick when events are unchanged`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val start = System.currentTimeMillis()
+            var fakeNow = start
+            val viewModel = HomeViewModel(repository, clock = { fakeNow })
+            viewModel.uiState.test {
+                assertEquals(emptyList(), awaitItem())
+
+                eventsFlow.value = listOf(event(1, "Trip", targetDateTime = start + DAY))
+                assertEquals(start, awaitItem().single().now)
+
+                fakeNow += 1000
+                testScheduler.advanceTimeBy(1000)
+                testScheduler.runCurrent()
+
+                val ticked = awaitItem().single()
+                assertEquals(start + 1000, ticked.now)
+                assertEquals(start + DAY, ticked.effectiveTargetMillis)
+            }
+        }
+
+    @Test
     fun `deleteEvent delegates to repository`() = runTest(mainDispatcherRule.testDispatcher) {
         val viewModel = HomeViewModel(repository)
         val target = event(1, "ToDelete", targetDateTime = 1000)

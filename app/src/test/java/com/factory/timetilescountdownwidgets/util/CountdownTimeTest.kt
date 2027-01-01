@@ -24,6 +24,30 @@ class CountdownTimeTest {
     )
 
     @Test
+    fun `yearsAndDays splits only a year or more`() {
+        assertNull(yearsAndDays(364))
+        assertEquals(1L to 0L, yearsAndDays(365))
+        assertEquals(1L to 35L, yearsAndDays(400))
+        assertEquals(2L to 70L, yearsAndDays(800))
+    }
+
+    @Test
+    fun `card label uses years and days for long durations`() {
+        val now = 1_800_000_000_000L
+        assertEquals("Happened 2y 70d ago", cardCountdownLabel(remainingTime(now - 800 * day - 4 * hour, now)))
+        assertEquals("1y 35d 4h", cardCountdownLabel(remainingTime(now + 400 * day + 4 * hour + 60_000L, now)))
+        assertEquals("Happened 3d 4h ago", cardCountdownLabel(remainingTime(now - 3 * day - 4 * hour, now)))
+        assertEquals("3d 4h 1m 0s", cardCountdownLabel(remainingTime(now + 3 * day + 4 * hour + 60_000L, now)))
+    }
+
+    @Test
+    fun `detail past label swaps minutes for years past a year`() {
+        val now = 1_800_000_000_000L
+        assertEquals("Happened 2y 70d 4h ago", detailPastLabel(remainingTime(now - 800 * day - 4 * hour, now)))
+        assertEquals("Happened 3d 4h 1m ago", detailPastLabel(remainingTime(now - 3 * day - 4 * hour - 60_000L, now)))
+    }
+
+    @Test
     fun `most recent occurrence of yearly event is this year once passed`() {
         val birthday = event(at(1990, Calendar.JUNE, 10), yearly = true)
         val now = at(2026, Calendar.JUNE, 10, 13)

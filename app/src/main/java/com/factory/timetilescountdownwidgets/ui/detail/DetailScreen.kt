@@ -47,6 +47,7 @@ import com.factory.timetilescountdownwidgets.util.effectiveTargetMillis
 import com.factory.timetilescountdownwidgets.util.occurrenceNumber
 import com.factory.timetilescountdownwidgets.util.occurrenceLabel
 import com.factory.timetilescountdownwidgets.util.parseAccentColor
+import com.factory.timetilescountdownwidgets.util.detailPastLabel
 import com.factory.timetilescountdownwidgets.util.remainingTime
 import com.factory.timetilescountdownwidgets.util.timePattern
 import java.text.SimpleDateFormat
@@ -162,7 +163,7 @@ fun DetailScreen(
 
                 if (remaining.isPast) {
                     Text(
-                        text = "Happened ${remaining.days}d ${remaining.hours}h ${remaining.minutes}m ago",
+                        text = detailPastLabel(remaining),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold
                     )

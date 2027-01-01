@@ -44,6 +44,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.factory.timetilescountdownwidgets.util.effectiveTargetMillis
+import com.factory.timetilescountdownwidgets.util.occurrenceNumber
+import com.factory.timetilescountdownwidgets.util.occurrenceLabel
 import com.factory.timetilescountdownwidgets.util.parseAccentColor
 import com.factory.timetilescountdownwidgets.util.remainingTime
 import com.factory.timetilescountdownwidgets.util.timePattern
@@ -116,6 +118,7 @@ fun DetailScreen(
 
             val effectiveTarget = effectiveTargetMillis(event, state.now)
             val remaining = remainingTime(effectiveTarget, state.now)
+            val occurrence = occurrenceNumber(event, state.now)
             val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
             val dateFormat = remember(is24Hour) {
                 SimpleDateFormat("EEEE, MMMM d, yyyy 'at' ${timePattern(is24Hour)}", Locale.getDefault())
@@ -145,6 +148,15 @@ fun DetailScreen(
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+
+                if (occurrence != null && occurrence >= 1) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = occurrenceLabel(occurrence),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(16.dp))
 

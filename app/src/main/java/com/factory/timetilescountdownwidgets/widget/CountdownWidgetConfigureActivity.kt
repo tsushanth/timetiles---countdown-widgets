@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
@@ -32,10 +34,12 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
+import com.factory.timetilescountdownwidgets.MainActivity
 import com.factory.timetilescountdownwidgets.ui.theme.TimeTilesTheme
 import com.factory.timetilescountdownwidgets.util.countdownRepository
 import kotlinx.coroutines.launch
@@ -62,12 +66,23 @@ class CountdownWidgetConfigureActivity : ComponentActivity() {
         setContent {
             TimeTilesTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    val events by repository.observeAll().collectAsState(initial = emptyList())
+                    // null until the first database read finishes, so loading is not shown as empty.
+                    val loadedEvents by repository.observeAll().collectAsState(initial = null)
                     val scope = rememberCoroutineScope()
                     val haptics = LocalHapticFeedback.current
 
                     Scaffold(topBar = { TopAppBar(title = { Text("Choose a countdown") }) }) { padding ->
-                        if (events.isEmpty()) {
+                        val events = loadedEvents
+                        if (events == null) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(padding),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator()
+                            }
+                        } else if (events.isEmpty()) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -84,10 +99,24 @@ class CountdownWidgetConfigureActivity : ComponentActivity() {
                                         style = MaterialTheme.typography.titleMedium
                                     )
                                     Text(
-                                        "Create a countdown in TimeTiles first, then add this widget.",
+                                        "Create one in TimeTiles, then use the back button to return here and pick it.",
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        textAlign = TextAlign.Center
                                     )
+                                    Button(
+                                        onClick = {
+                                            // No new-task flag: the app must open on top of setup so back returns here.
+                                            startActivity(
+                                                Intent(
+                                                    this@CountdownWidgetConfigureActivity,
+                                                    MainActivity::class.java
+                                                )
+                                            )
+                                        }
+                                    ) {
+                                        Text("Create a countdown")
+                                    }
                                 }
                             }
                         } else {
